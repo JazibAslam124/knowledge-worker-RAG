@@ -1,0 +1,6 @@
+openai>=1.40
+chromadb
+tokenizers<1          # tokenizers 1.0 removed methods that chromadb's embedder still calls
+gradio>=5
+python-dotenv
+requests

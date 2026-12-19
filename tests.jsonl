@@ -1,0 +1,62 @@
+{"question": "How do I install Pydantic with email validation support?", "keywords": ["pydantic[email]"], "reference": "Install the email extra with pip install 'pydantic[email]'; it adds email validation through the email-validator package."}
+{"question": "Which Python version do I need to install Pydantic?", "keywords": ["Python 3.11+"], "reference": "Python 3.11 or newer, with pip."}
+{"question": "What is pydantic-core written in?", "keywords": ["written in Rust"], "reference": "pydantic-core holds the core validation logic and is written in Rust."}
+{"question": "Which extra provides the fallback time zone database?", "keywords": ["tzdata"], "reference": "The timezone extra, which installs the tzdata package."}
+{"question": "Does Pydantic V2 make breaking changes in minor releases?", "keywords": ["breaking changes in minor releases of V2"], "reference": "No. Breaking changes are not intentionally made in minor releases of V2."}
+{"question": "Which parts of a ValidationError may change in minor releases?", "keywords": ["`msg`, `ctx`, and `loc`"], "reference": "The msg, ctx and loc fields may change, but the type will not, so programs should parse errors using type."}
+{"question": "When will deprecated functionality be removed?", "keywords": ["next major V3 release"], "reference": "Deprecated functionality is not removed until the next major V3 release."}
+{"question": "How can I tell that a feature is experimental?", "keywords": ["prefixed with `experimental_`"], "reference": "It lives in the pydantic.experimental module or its name is prefixed with experimental_."}
+{"question": "What tool helps migrate code from Pydantic V1 to V2?", "keywords": ["bump-pydantic"], "reference": "The bump-pydantic package."}
+{"question": "What replaces parse_obj in Pydantic V2?", "keywords": ["parse_obj"], "reference": "model_validate()."}
+{"question": "What replaced the __root__ field for custom root types?", "keywords": ["__root__"], "reference": "The RootModel type."}
+{"question": "What was @validate_arguments renamed to?", "keywords": ["`@validate_arguments` has been renamed to `@validate_call`"], "reference": "It was renamed to @validate_call."}
+{"question": "What happens to the pydantic.v1 namespace in V3?", "keywords": ["was removed in Pydantic V3"], "reference": "The pydantic.v1 namespace was removed in Pydantic V3."}
+{"question": "What should I use instead of the deprecated root_validator?", "keywords": ["root_validator"], "reference": "@model_validator."}
+{"question": "What does extra='allow' do on a model?", "keywords": ["__pydantic_extra__"], "reference": "Extra data is allowed and stored in the __pydantic_extra__ dictionary attribute."}
+{"question": "What is the default behaviour for extra data passed to a model?", "keywords": ["Providing extra data is ignored"], "reference": "Extra data is ignored by default."}
+{"question": "How do I make a model immutable?", "keywords": ["model_config['frozen'] = True"], "reference": "Set frozen to True in the model config, so assigning to attributes raises errors."}
+{"question": "How can I create a model instance without validation?", "keywords": ["without validation"], "reference": "Use model_construct(), which creates models without running validation."}
+{"question": "What does model_validate_json do?", "keywords": ["validated as a JSON string or `bytes` object"], "reference": "It validates data given as a JSON string or bytes object against the model."}
+{"question": "How do I validate an ORM object or other arbitrary class instance?", "keywords": ["Arbitrary class instances", "from_attributes"], "reference": "Enable from_attributes in the model config or pass from_attributes to model_validate()."}
+{"question": "How do I create a model dynamically at runtime?", "keywords": ["create_model()"], "reference": "Use the create_model() function."}
+{"question": "What makes an attribute private in a model?", "keywords": ["leading underscore"], "reference": "A leading underscore in the name; such attributes are not fields and are not validated."}
+{"question": "How do I copy a model while changing some values?", "keywords": ["allows models to be duplicated"], "reference": "model_copy() duplicates a model, with optional updates that are not validated."}
+{"question": "What do I call to resolve a forward-referenced model that is not fully defined?", "keywords": ["Rebuilding model schema", "model_rebuild()"], "reference": "Call model_rebuild() after defining the missing classes."}
+{"question": "How do I limit the number of digits of a Decimal field?", "keywords": ["max_digits"], "reference": "Use Field(max_digits=..., decimal_places=...)."}
+{"question": "How do I validate a single field in strict mode?", "keywords": ["`strict` parameter of the `Field()` function"], "reference": "Pass strict=True to Field()."}
+{"question": "How do I include a property when serializing a model?", "keywords": ["@computed_field"], "reference": "Decorate the property with @computed_field."}
+{"question": "How do I mark a field as deprecated?", "keywords": ["`deprecated` parameter"], "reference": "Use the deprecated parameter of Field(), which emits a runtime warning when the field is accessed."}
+{"question": "How many kinds of field validators are there?", "keywords": ["**Four** different types of validators"], "reference": "Four: after, before, plain and wrap."}
+{"question": "In what order do before, wrap and after validators run with the annotated pattern?", "keywords": ["run from right to left"], "reference": "Before and wrap validators run from right to left, then after validators run from left to right."}
+{"question": "What can I raise inside a validator to report an error?", "keywords": ["PydanticCustomError", "AssertionError"], "reference": "ValueError, AssertionError or PydanticCustomError."}
+{"question": "How can a validator see the values of other fields?", "keywords": ["Validation data", "ValidationInfo"], "reference": "Add a ValidationInfo argument and read info.data."}
+{"question": "Which modes can a model validator use?", "keywords": ["@model_validator(mode='before')"], "reference": "before, after and wrap."}
+{"question": "How do I change Pydantic behaviour for all my models at once?", "keywords": ["custom parent class"], "reference": "Create your own parent class with a custom configuration, since configuration is inherited."}
+{"question": "Is configuration passed down to nested models used as field types?", "keywords": ["configuration boundary"], "reference": "No, each model has its own configuration boundary."}
+{"question": "What are the two serialization modes?", "keywords": ["Python and JSON"], "reference": "Python mode and JSON mode."}
+{"question": "How do I serialize subclass fields when the annotation is the parent class?", "keywords": ["SerializeAsAny"], "reference": "Use the SerializeAsAny annotation."}
+{"question": "Can Pydantic models be pickled?", "keywords": ["Pickling support"], "reference": "Yes, models support pickling."}
+{"question": "What is the default union mode?", "keywords": ["union_mode='smart'"], "reference": "Smart mode."}
+{"question": "How does left to right union mode choose a member?", "keywords": ["first successful validation is accepted"], "reference": "It tries each member in order and accepts the first that validates."}
+{"question": "What two metrics does smart mode use to pick the best union match?", "keywords": ["number of valid fields set", "exactness"], "reference": "The number of valid fields set and the exactness of the match."}
+{"question": "Why use model_validate_json instead of model_validate(json.loads(...))?", "keywords": ["parsed in Python, then converted to a dict"], "reference": "model_validate_json validates internally, while the other parses JSON in Python, converts it to a dict and then validates."}
+{"question": "Why should a TypeAdapter be created only once?", "keywords": ["instantiate it once, and reuse it"], "reference": "Each instantiation builds a new validator and serializer, so create it once and reuse it."}
+{"question": "What does the FailFast annotation do?", "keywords": ["trading off visibility for performance"], "reference": "It stops at the first failing item in a sequence, trading visibility of errors for performance."}
+{"question": "Which version added partial JSON parsing?", "keywords": ["Partial JSON Parsing", "Added in v2.7"], "reference": "Version 2.7."}
+{"question": "What does the cache_strings setting control?", "keywords": ["cache_strings"], "reference": "How Python strings are cached during JSON parsing and validation."}
+{"question": "What is the difference between strict mode and lax mode?", "keywords": ["lax mode"], "reference": "Lax mode coerces values when possible, strict mode errors if the data is not of the correct type."}
+{"question": "What does the missing validation error mean?", "keywords": ["required fields missing from the input value"], "reference": "A required field was not provided in the input."}
+{"question": "Which error type is raised when extra fields are forbidden and provided?", "keywords": ["extra_forbidden"], "reference": "extra_forbidden."}
+{"question": "Which error type means a string is not valid for coercion to a boolean?", "keywords": ["bool_parsing"], "reference": "bool_parsing."}
+{"question": "Which error is raised when a string is shorter than min_length?", "keywords": ["string_too_short"], "reference": "string_too_short."}
+{"question": "How do I enable the mypy plugin?", "keywords": ["plugins = pydantic.mypy"], "reference": "Add pydantic.mypy to the plugins list in the mypy config."}
+{"question": "How do I record validation failures with Logfire?", "keywords": ["instrument_pydantic(record='failure')"], "reference": "Call logfire.instrument_pydantic(record='failure')."}
+{"question": "What does datamodel-code-generator do?", "keywords": ["generate pydantic models"], "reference": "It generates Pydantic models from sources such as OpenAPI, JSON Schema or JSON data."}
+{"question": "Which tool offers a debug() alternative to print()?", "keywords": ["python-devtools"], "reference": "python-devtools."}
+{"question": "How is Pydantic's validation core implemented for speed?", "keywords": ["written in Rust", "separate package called `pydantic-core`"], "reference": "Part of the codebase is written in Rust in the separate package pydantic-core."}
+{"question": "How do I pick a discriminated union member with a function?", "keywords": ["callable `Discriminator`"], "reference": "Use a callable Discriminator."}
+{"question": "Which helpers let a field accept several alias names?", "keywords": ["AliasChoices"], "reference": "AliasChoices (and AliasPath for paths)."}
+{"question": "Does a field's own alias or the alias generator win?", "keywords": ["take precedence over the generated alias"], "reference": "The alias set on Field takes precedence over the generated alias."}
+{"question": "How do I validate the arguments of a function?", "keywords": ["allows the arguments passed to a function to be parsed"], "reference": "Decorate the function with @validate_call."}
+{"question": "Can validate_call be used with async functions?", "keywords": ["Async functions"], "reference": "Yes, it supports async functions."}
+{"question": "How can I make Pydantic validation faster?", "keywords": ["`TypeAdapter` instantiated once", "Use tagged union, not union"], "reference": "Use model_validate_json(), create TypeAdapter once, use tagged unions, and avoid unnecessary wrap validators."}

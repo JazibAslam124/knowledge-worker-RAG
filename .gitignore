@@ -1,0 +1,17 @@
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# generated data (rebuilt by fetch_corpus.py and ingest.py)
+vector_db/
+knowledge-base/
+eval_results.json
+# PyCharm
+.idea/

@@ -1,0 +1,16 @@
+[Unit]
+Description=Knowledge Worker (RAG demo)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/knowledge_worker
+Environment=HOST=0.0.0.0
+Environment=PORT=7870
+ExecStart=/home/ubuntu/knowledge_worker/.venv/bin/python app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

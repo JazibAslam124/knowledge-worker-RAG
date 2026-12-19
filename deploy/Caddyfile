@@ -1,0 +1,4 @@
+# replace with your own hostname (a free one from duckdns.org works)
+yourname.duckdns.org {
+    reverse_proxy 127.0.0.1:7870
+}
