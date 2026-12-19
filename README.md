@@ -1,67 +1,92 @@
-# Deploying the demo on an Oracle Cloud Always Free VM
+# Knowledge Worker: RAG over the Pydantic documentation
 
-`app.py` is a complete web app: `demo.launch()` starts a server that serves both the page and the backend, so deploying means running that process on a machine with a public IP, keeping it alive, and opening the port. (Serverless hosts like Vercel don't fit: Gradio needs one long-running process.)
+A retrieval-augmented question-answering assistant. It indexes the Pydantic documentation (MIT licensed, pinned to one commit), retrieves the most relevant passages for each question, optionally rewrites the query or re-ranks the passages with an LLM, and answers using only those passages, citing the source file. A small evaluation harness measures retrieval (MRR, nDCG, coverage) and answer quality (LLM-as-judge) so changes can be compared with numbers.
 
-## 1. Create the VM
-Oracle Cloud console > Compute > Instances > Create. Pick **Ubuntu 22.04/24.04** and an **Ampere A1** shape (the 1 GB AMD micro is too small for chromadb plus the embedding model). Add your SSH public key and note the **public IP**.
+Built while working through an LLM engineering course, then extended: a larger corpus, structure-aware chunking, a 62-question test set, evaluation with saved results, rate-limit handling, and a deployable web UI.
 
-## 2. Open the port (two firewalls, both are needed)
-**Oracle network**: Networking > your VCN > Security Lists > Default > Add Ingress Rule: source `0.0.0.0/0`, TCP, destination port `7870` (or `80` and `443` if you use Caddy, step 6).
+## Pipeline
 
-**The VM's own firewall** (Oracle's Ubuntu images block everything except SSH):
-```bash
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 7870 -j ACCEPT
-sudo netfilter-persistent save
+```
+docs (markdown) -> section-aware chunks -> local embeddings -> Chroma
+question -> [LLM rewrites query] -> vector search (top 12)
+         -> [LLM re-ranks, keeps top k] -> LLM answers from those chunks, with citations
 ```
 
-## 3. Install
+Bracketed steps are optional and can be toggled in the UI and in the evaluator.
+
+## Setup
+
 ```bash
-ssh ubuntu@<public-ip>
-sudo apt update && sudo apt install -y python3-venv git
-git clone <your-repo-url> knowledge_worker && cd knowledge_worker
-python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env && nano .env && chmod 600 .env     # add your Groq key and MODEL
-python fetch_corpus.py                                                # download the Pydantic docs
+cp .env.example .env              # add your Groq key (or any OpenAI-compatible provider)
+python fetch_corpus.py            # downloads and cleans the Pydantic docs into knowledge-base/pydantic/
+python app.py                     # web UI at http://127.0.0.1:7860
 ```
 
-## 4. Test by hand
+The first run downloads Chroma's default embedding model (about 80 MB) and runs it locally, so document text is never sent to an embedding API.
+
+To use your own documents instead, put `.md` or `.txt` files in any folder and run `python ingest.py path/to/folder`.
+
+## Evaluation
+
+`tests.jsonl` holds 62 questions. Each has keywords that must appear in the retrieved passages and a reference answer. Keywords are checked against the corpus before any API call.
+
 ```bash
-HOST=0.0.0.0 PORT=7870 python app.py
-```
-The first start downloads the embedding model (about 80 MB) and builds the index from `knowledge-base/`, so give it a minute. Then open `http://<public-ip>:7870`. If it doesn't load, one of the two firewalls in step 2 is the cause.
-
-## 5. Keep it running with systemd
-Adjust the user and paths in `deploy/knowledgeworker.service` if yours differ, then:
-```bash
-sudo cp deploy/knowledgeworker.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now knowledgeworker
-journalctl -u knowledgeworker -f        # logs, Ctrl+C to leave
+python eval.py --check                      # verify test keywords exist in the docs (no API calls)
+python eval.py -v --k 3                     # retrieval only: MRR, nDCG, coverage per question
+python eval.py --compare --k 3              # baseline vs rewrite vs rerank vs both
+python eval.py --config rerank --judge      # also grade answers with an LLM judge
+python eval.py --show                       # print saved results
 ```
 
-## 6. Optional: hostname and HTTPS
-1. Get a free subdomain at duckdns.org pointing at your public IP.
-2. Open ports 80 and 443 (step 2).
-3. Install Caddy (caddyserver.com/docs/install), put your hostname in `deploy/Caddyfile`, copy it to `/etc/caddy/Caddyfile`, and `sudo systemctl restart caddy`.
-4. In the service file set `Environment=HOST=127.0.0.1` so only Caddy can reach Gradio, then restart the service.
+| Metric | What it measures |
+|---|---|
+| MRR | how high the first passage containing each keyword ranks (1/rank, averaged) |
+| nDCG | whether passages containing the keyword rank above those that don't |
+| coverage | share of keywords found anywhere in the retrieved passages |
+| accuracy / completeness / relevance | 1-5 scores from an LLM judge against the reference answer |
 
-## Protecting your API quota
-Every question a visitor asks costs LLM calls on your key.
-- Each visitor gets `LIMIT_PER_IP_HOUR` questions per hour (default 20) and everyone together gets `LIMIT_PER_DAY` per day (default 300). Change them in `.env`.
-- Questions are capped at 500 characters and only the last 6 messages of history are sent.
-- Errors shown to visitors are generic. Details go to the server log only.
-- Behind Caddy the per-visitor limit uses the real client address. If you expose the port directly, a visitor can fake it, but the daily cap still holds.
-- Keep `.env` out of git (already in `.gitignore`).
+`--k` sets how many passages are retrieved. Smaller is harder, and shows where retrieval breaks. Results are saved to `eval_results.json` after every run. Keep `JUDGE_MODEL` fixed across experiments, otherwise scores can't be compared.
 
-## Updating
-```bash
-cd ~/knowledge_worker && git pull && sudo systemctl restart knowledgeworker
-```
+### Results
 
-## Running next to another app
-Give each app its own `PORT` and its own hostname block in the Caddyfile.
+<!-- Fill in from your own runs. Include the index settings (size, overlap), k, and the model. -->
 
-## Notes
-- Oracle can reclaim Always Free VMs that stay idle for about 7 days, and it needs a card on file. Keep your repo as the source of truth so you can recreate the VM.
-- Render also works: start command `python app.py`, set `HOST=0.0.0.0` (Render provides `PORT`). The free tier sleeps and its disk is ephemeral, which is fine here because the index rebuilds on start.
+| Run | k | MRR | nDCG | Coverage |
+|---|---|---|---|---|
+| baseline | | | | |
+| rewrite | | | | |
+| rerank | | | | |
+
+## Design decisions
+
+- **Section-aware chunking.** Documents are split at headings first, and each chunk carries its title and section (`Validators > Field validators`), so a passage about "the default" can still be matched to the right page. Fenced code blocks are never split in half.
+- **Overlap by paragraph.** Consecutive chunks share whole trailing paragraphs, not arbitrary characters.
+- **Answers only from context.** The prompt tells the model to say "I don't know" when the passages don't contain the answer, and to cite the file it used.
+- **Rate limits and retries.** Retries honour the server's `retry-after` header, daily quotas stop immediately with a clear error, and eval results are saved as each configuration finishes.
+- **Public demo protections.** Per-visitor and daily question limits, a 500-character input cap, and generic error messages (details go to the server log only).
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `fetch_corpus.py` | downloads the Pydantic docs at a pinned commit and cleans the markup |
+| `ingest.py` | section-aware chunking and indexing |
+| `rag.py` | retrieval, query rewriting, re-ranking, answering, rate-limit handling |
+| `eval.py` | retrieval metrics, LLM judge, saved results |
+| `app.py` | Gradio chat UI showing the retrieved passages |
+| `throttle.py` | per-visitor and daily limits for the public demo |
+| `tests.jsonl` | 62 test questions with keywords and reference answers |
+| `examples/helio-bikes/` | a small fictional-company corpus, useful as a quick smoke test |
+| `DEPLOY.md` | running the demo on an Oracle Cloud VM |
+
+## Limitations
+
+- Keyword-based retrieval metrics are a proxy. A keyword can appear in a passage that doesn't answer the question.
+- The test questions were written from the same documents the system reads, so they are friendlier than real user questions.
+- Free-tier LLM quotas limit how much of the evaluation can run in one day.
+- The corpus is a fixed snapshot. Newer Pydantic releases change the docs, so the pinned commit is used on purpose.
+
+## License
+
+Code: MIT. The Pydantic documentation is MIT licensed (Copyright Pydantic Services Inc. and contributors); the copy downloaded by `fetch_corpus.py` includes its LICENSE file.
