@@ -4,6 +4,8 @@ A retrieval-augmented question-answering assistant. It indexes the Pydantic docu
 
 Built while working through an LLM engineering course, then extended: a larger corpus, structure-aware chunking, a 62-question test set, evaluation with saved results, rate-limit handling, and a deployable web UI.
 
+**Live demo:** https://jazibknowledgeworker.duckdns.org
+
 ## Pipeline
 
 ```
